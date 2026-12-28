@@ -168,8 +168,8 @@ sample = {
 }
 
 ## Everything left out that can be left out.
-bare : Envelope.Input
-bare = { ..sample, environment: "", release: "", server_name: "", message: "", request: NoRequest, user: [], tags: [], extra: [], fingerprint: [] }
+bare_input : Envelope.Input
+bare_input = { ..sample, environment: "", release: "", server_name: "", message: "", request: NoRequest, user: [], tags: [], extra: [], fingerprint: [] }
 
 ## The envelope's three lines.
 parts : Str -> { header : Str, item : Str, event : Str }
@@ -247,24 +247,24 @@ expect {
 
 # What is empty is left out rather than sent empty
 expect {
-	event = parts(Envelope.build(bare)).event
+	event = parts(Envelope.build(bare_input)).event
 	["environment", "release", "server_name", "message", "request", "user", "tags", "extra", "fingerprint"].all(|field| !event.contains("\"${field}\""))
 }
 expect {
 	decoded : Try({ level : Str, exception : { values : List({ type : Str, value : Str }) } }, _)
-	decoded = Json.parse(parts(Envelope.build(bare)).event)
+	decoded = Json.parse(parts(Envelope.build(bare_input)).event)
 	decoded == Ok({ level: "error", exception: { values: [{ type: "SomeErr", value: "SomeErr({ foo: 1 })" }] } })
 }
 
 # A bare tag has a type and no value
 expect {
-	event = parts(Envelope.build({ ..bare, type_name: "Timeout", value: "" })).event
+	event = parts(Envelope.build({ ..bare_input, type_name: "Timeout", value: "" })).event
 	event.contains("\"exception\":{\"values\":[{\"type\":\"Timeout\"}]}")
 }
 
 # Text is escaped on the way in
 expect {
-	envelope = Envelope.build({ ..bare, value: "quote \" backslash \\ newline \n", message: "\u(1)" })
+	envelope = Envelope.build({ ..bare_input, value: "quote \" backslash \\ newline \n", message: "\u(1)" })
 	envelope.contains("\"value\":\"quote \\\" backslash \\\\ newline \\n\"") and envelope.contains("\"formatted\":\"\\u0001\"")
 }
 

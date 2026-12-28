@@ -564,22 +564,22 @@ header_value = |response, name|
 # --- Tests ---
 
 ## Hooks that never send: the tests below only prepare envelopes.
-hooks : Sentry.PlatformHooks([Unused], Sentry.EpochNanos, [Unused])
-hooks = { http_send!: |_request| Err(Unused), now!: || Sentry.epoch_nanos(0), random_u64!: || Err(Unused) }
+test_hooks : Sentry.PlatformHooks([Unused], Sentry.EpochNanos, [Unused])
+test_hooks = { http_send!: |_request| Err(Unused), now!: || Sentry.epoch_nanos(0), random_u64!: || Err(Unused) }
 
-now : U128
-now = 1_735_689_600_000_000_000
+test_now : U128
+test_now = 1_735_689_600_000_000_000
 
 ## The time and the random bits the tests prepare envelopes with.
-at : { now : U128, random : U128 }
-at = { now, random: 0x0123456789ABCDEF0123456789ABCDEF }
+test_at : { now : U128, random : U128 }
+test_at = { now: test_now, random: 0x0123456789ABCDEF0123456789ABCDEF }
 
 ## The event line of the envelope that a client with the usual options would
 ## post for `ev`.
 event_json : Sentry.Event -> Str
 event_json = |ev|
-	Sentry.init(hooks, "https://key@sentry.io/123", { environment: "test", release: "app@1.0.0" })
-		.map_ok(|client| client.prepare(ev, at).envelope.split_on("\n").get(2).ok_or(""))
+	Sentry.init(test_hooks, "https://key@sentry.io/123", { environment: "test", release: "app@1.0.0" })
+		.map_ok(|client| client.prepare(ev, test_at).envelope.split_on("\n").get(2).ok_or(""))
 		.ok_or("")
 
 expect Sentry.Level.to_str(Debug) == "debug"
@@ -681,15 +681,15 @@ expect Sentry.event(Oops).with_fingerprint(["{{ default }}", "db"]).fingerprint 
 
 # init fails only on the DSN
 expect
-	match Sentry.init(hooks, "nope", { environment: "test" }) {
+	match Sentry.init(test_hooks, "nope", { environment: "test" }) {
 		Err(InvalidDsn(NoScheme)) => Bool.True
 		_ => Bool.False
 	}
-expect Sentry.init(hooks, "https://key@sentry.io/123", { environment: "test" }).map_ok(Sentry.Client.is_enabled) == Ok(Bool.True)
+expect Sentry.init(test_hooks, "https://key@sentry.io/123", { environment: "test" }).map_ok(Sentry.Client.is_enabled) == Ok(Bool.True)
 
 # An empty or blank DSN switches reporting off instead of failing
-expect Sentry.init(hooks, "", { environment: "test" }).map_ok(Sentry.Client.is_enabled) == Ok(Bool.False)
-expect Sentry.init(hooks, " \n", { environment: "test" }).map_ok(Sentry.Client.is_enabled) == Ok(Bool.False)
+expect Sentry.init(test_hooks, "", { environment: "test" }).map_ok(Sentry.Client.is_enabled) == Ok(Bool.False)
+expect Sentry.init(test_hooks, " \n", { environment: "test" }).map_ok(Sentry.Client.is_enabled) == Ok(Bool.False)
 expect Sentry.nil_event_id.count_utf8_bytes() == 32
 expect !Sentry.disabled.is_enabled()
 
@@ -730,9 +730,9 @@ expect {
 
 # The id in the envelope is the id returned
 expect
-	match Sentry.init(hooks, "https://key@sentry.io/123", { environment: "test" }) {
+	match Sentry.init(test_hooks, "https://key@sentry.io/123", { environment: "test" }) {
 		Ok(client) => {
-			{ event_id, envelope } = client.prepare(Sentry.event(Oops), at)
+			{ event_id, envelope } = client.prepare(Sentry.event(Oops), test_at)
 			header : Try({ event_id : Str }, _)
 			header = Json.parse(envelope.split_on("\n").get(0).ok_or(""))
 			header == Ok({ event_id: event_id }) and event_id.count_utf8_bytes() == 32 and !envelope.contains("sent_at")
