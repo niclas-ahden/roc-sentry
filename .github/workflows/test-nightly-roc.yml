@@ -20,7 +20,9 @@ concurrency:
 jobs:
   roc-versions:
     name: 'Required: look up the release and the latest Roc'
-    uses: niclas-ahden/roc-workflows/.github/workflows/resolve-versions.yml@v4
+    uses: niclas-ahden/roc-workflows/.github/workflows/resolve-versions.yml@v5
+    secrets:
+      RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
     with:
       release: true
 
@@ -28,8 +30,9 @@ jobs:
   test:
     name: 'Required: latest Roc'
     needs: roc-versions
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v5
     with:
+      mac: ${{ needs.roc-versions.outputs.mac }}
       roc: ${{ needs.roc-versions.outputs.nightly }}
       label: roc-sentry ${{ needs.roc-versions.outputs.release }} on ${{ needs.roc-versions.outputs.nightly }}
       ref: ${{ needs.roc-versions.outputs.release }}
@@ -38,8 +41,9 @@ jobs:
   other-backends:
     name: 'Optional: latest Roc, other backends'
     needs: roc-versions
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v5
     with:
+      mac: ${{ needs.roc-versions.outputs.mac }}
       roc: ${{ needs.roc-versions.outputs.nightly }}
       label: roc-sentry ${{ needs.roc-versions.outputs.release }} on ${{ needs.roc-versions.outputs.nightly }}
       opts: '["dev", "size", "interpreter"]'
@@ -50,8 +54,9 @@ jobs:
     name: 'Required: Roc release'
     needs: roc-versions
     if: needs.roc-versions.outputs.roc_release != ''
-    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v4
+    uses: niclas-ahden/roc-workflows/.github/workflows/suite.yml@v5
     with:
+      mac: ${{ needs.roc-versions.outputs.mac }}
       roc: ${{ needs.roc-versions.outputs.roc_release }}
       label: roc-sentry ${{ needs.roc-versions.outputs.release }} on Roc ${{ needs.roc-versions.outputs.roc_release }}
       ref: ${{ needs.roc-versions.outputs.release }}
@@ -67,7 +72,7 @@ jobs:
     permissions:
       contents: write
       actions: write
-    uses: niclas-ahden/roc-workflows/.github/workflows/name-roc.yml@v4
+    uses: niclas-ahden/roc-workflows/.github/workflows/name-roc.yml@v5
     with:
       release: ${{ needs.roc-versions.outputs.release }}
       roc-release: ${{ needs.roc-release.result == 'success' && needs.roc-versions.outputs.roc_release || '' }}
