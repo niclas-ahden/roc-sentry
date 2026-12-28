@@ -8,7 +8,7 @@ an error, and secrets are filtered out before anything is sent.
 ```roc
 app [main!] {
     pf: platform "https://github.com/niclas-ahden/basic-cli/releases/download/0.33.0/Fq5bDZLSFweKhmVmrg3pQQykCJmvqZsmijkN9fLwARv2.tar.zst",
-    sentry: "https://github.com/niclas-ahden/roc-sentry/releases/download/0.2.2/GgNoLJ44bCLJ5BRBCxaPPzf6Udn1VgBCJKgomM31VFeg.tar.zst",
+    sentry: "https://github.com/niclas-ahden/roc-sentry/releases/download/0.2.2/GUKAPguLZ2feU6x29wjMGpCS3B5H5vy3q51kXAtq7PbQ.tar.zst",
 }
 
 import pf.Env
